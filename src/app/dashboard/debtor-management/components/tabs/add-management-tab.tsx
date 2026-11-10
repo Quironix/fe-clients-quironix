@@ -4,6 +4,7 @@ import { Invoice } from "@/app/dashboard/payment-plans/store";
 import Stepper from "@/components/Stepper";
 import { Step } from "@/components/Stepper/types";
 import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useWebRTCContext } from "@/context/WebRTCContext";
@@ -19,13 +20,11 @@ import {
   FieldConfig,
   getManagementCombination,
 } from "../../config/management-types";
-import { buildEmailPayload } from "../../services/email-builder";
-import { buildMultipleEmailPayload } from "../../services/email-builder-multiple";
-import type { EmailAttachment } from "../../types/email";
 import {
-  sendTrackEmail,
-  sendMultipleManagementEmail,
+  queueTrackSummaryEmail,
+  summaryEmailRecipients,
 } from "../../services/email-sender";
+import { TASK_SCOPE_QUERY_KEY } from "../../hooks/useTaskScope";
 import { createPaymentPlan } from "../../services/payment-plan";
 import { createTrack } from "../../services/tracks";
 import { CaseData } from "../../types/track";
@@ -37,6 +36,8 @@ interface AddManagementTabProps {
   session?: any;
   profile?: any;
   activeContact?: Contact | null;
+  preselectedInvoiceIds?: string[];
+  taskScopeActive?: boolean;
 }
 
 export interface DebtorContact {
@@ -63,6 +64,7 @@ export interface ManagementFormData {
   observation: string;
   nextManagementDate: string | Date;
   nextManagementTime: string;
+  noResultDate?: boolean;
   caseData: CaseData;
   caseDataAutoValues?: Record<string, number | string>;
   files?: File[];
@@ -90,22 +92,6 @@ function fileToDataURI(file: File): Promise<string> {
   });
 }
 
-/**
- * Converts a File to an EmailAttachment object (Flujo 2).
- * content = base64 without the data URI prefix.
- */
-async function fileToEmailAttachment(file: File): Promise<EmailAttachment> {
-  const dataURI = await fileToDataURI(file);
-  // dataURI format: "data:<type>;base64,<content>"
-  const content = dataURI.split(",")[1];
-  return {
-    content,
-    type: file.type,
-    filename: file.name,
-    disposition: "attachment",
-  };
-}
-
 const buildContactFromActive = (contact: Contact | null | undefined): Pick<ManagementFormData, "contactType" | "contactValue" | "selectedContact"> => {
   if (!contact) {
     return { contactType: "", contactValue: "", selectedContact: null };
@@ -130,8 +116,11 @@ export const AddManagementTab = ({
   session,
   profile,
   activeContact,
+  preselectedInvoiceIds,
+  taskScopeActive = false,
 }: AddManagementTabProps) => {
   const t = useTranslations("debtorManagement.management");
+  const queryClient = useQueryClient();
   const { pendingCallUniqueIds, clearCallUniqueIds } = useWebRTCContext();
   const steps: Step[] = [
     { id: 1, label: t("step1"), completed: false },
@@ -174,6 +163,13 @@ export const AddManagementTab = ({
     step3: true,
   });
   const [contactHasNoEmail, setContactHasNoEmail] = useState(false);
+
+  useEffect(() => {
+    if (preselectedInvoiceIds?.length) setCurrentStep(0);
+  }, [preselectedInvoiceIds]);
+
+  const refreshTaskScope = () =>
+    queryClient.invalidateQueries({ queryKey: [TASK_SCOPE_QUERY_KEY] });
 
   const handleStep1ValidationChange = useCallback((isValid: boolean) => {
     setStepValidations((prev) => ({ ...prev, step1: isValid }));
@@ -244,6 +240,7 @@ export const AddManagementTab = ({
       observation: "",
       nextManagementDate: "",
       nextManagementTime: "",
+      noResultDate: false,
       caseData: {},
       caseDataAutoValues: {},
       files: [],
@@ -448,17 +445,29 @@ export const AddManagementTab = ({
     const time = managementFormData.nextManagementTime || "00:00";
     const nextManagementDateTime = `${dateISO}T${time}:00.000Z`;
 
+    const { selectedContact } = managementFormData;
+    const additionalEmails = (
+      managementFormData.additionalContactEmails || []
+    ).filter((email) => email && email !== managementFormData.contactValue);
+
     const payload: any = {
       debtor_id: dataDebtor.id,
       management_type: managementFormData.managementType,
       contact: {
         type: managementFormData.contactType,
         value: managementFormData.contactValue,
+        ...(selectedContact?.id && {
+          contactId: selectedContact.id,
+          name: selectedContact.name,
+        }),
+        ...(additionalEmails.length > 0 && { additionalEmails }),
       },
       observation: managementFormData.observation,
       debtor_comment: managementFormData.debtorComment,
       executive_comment: managementFormData.executiveComment,
-      next_management_date: nextManagementDateTime,
+      ...(!managementFormData.noResultDate && {
+        next_management_date: nextManagementDateTime,
+      }),
       invoice_ids: selectedInvoices.map((inv) => inv.id),
     };
 
@@ -555,6 +564,9 @@ export const AddManagementTab = ({
       payload.track_attachments = await Promise.all(
         managementFormData.files.map((file) => fileToDataURI(file))
       );
+      payload.track_attachment_names = managementFormData.files.map(
+        (file) => file.name
+      );
     }
 
     return payload;
@@ -601,6 +613,7 @@ export const AddManagementTab = ({
       );
 
       clearCallUniqueIds();
+      refreshTaskScope();
       toast.success(t("managementAdded"));
 
       const newManagement: SavedManagement = {
@@ -670,6 +683,7 @@ export const AddManagementTab = ({
       const result = await createTrack(session.token, profile.client_id, payload);
 
       clearCallUniqueIds();
+      refreshTaskScope();
       const currentManagement: SavedManagement = {
         id: result.track.id,
         formData: { ...managementFormData },
@@ -677,133 +691,29 @@ export const AddManagementTab = ({
         createdAt: new Date(result.track.created_at),
       };
 
-      const allManagements = [...savedManagements, currentManagement];
-
-      const managementsToEmail = allManagements.filter(
-        (m) => m.formData.sendEmail === true
+      const managementsToEmail = [...savedManagements, currentManagement].filter(
+        (management) => management.formData.sendEmail === true
       );
 
       if (managementsToEmail.length > 0) {
-        // bank_account_info is now built server-side from the authenticated
-        // client_id (see PRD_comunicaciones_mensajes_pago_ejecutivo.md §8) —
-        // no client-side fetch, no dependency on the client.onboarding.banks
-        // scope. The placeholder below is always overwritten by the backend.
-        const bankAccountInfoHTML = "";
-
-        const groupedByContact: Record<
-          string,
-          { managements: SavedManagement[]; contactName: string }
-        > = {};
-
-        managementsToEmail.forEach((management) => {
-          const contactEmail = management.formData.contactValue;
-          const contactName =
-            management.formData.selectedContact?.name ||
-            management.formData.selectedContact?.label ||
-            "Contacto";
-
-          if (!groupedByContact[contactEmail]) {
-            groupedByContact[contactEmail] = {
-              managements: [],
-              contactName,
-            };
-          }
-          groupedByContact[contactEmail].managements.push(management);
-        });
-
-        const sortedGroups = Object.entries(groupedByContact).map(
-          ([email, data]) => ({
-            email,
-            contactName: data.contactName,
-            managements: data.managements.sort(
-              (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
-            ),
-          })
+        const queued = await queueTrackSummaryEmail(
+          managementsToEmail.map((management) => management.id),
+          session.token,
+          profile.client_id
         );
-
-        for (const group of sortedGroups) {
-          try {
-            if (group.managements.length === 1) {
-              const management = group.managements[0];
-              const selectedCombination = getManagementCombination(
-                management.formData.managementType,
-                management.formData.debtorComment,
-                management.formData.executiveComment
-              );
-
-              if (selectedCombination) {
-                const emailAttachments: EmailAttachment[] =
-                  management.formData.files && management.formData.files.length > 0
-                    ? await Promise.all(
-                        management.formData.files.map((file) =>
-                          fileToEmailAttachment(file)
-                        )
-                      )
-                    : [];
-
-                const emailPayload = buildEmailPayload({
-                  managementFormData: management.formData,
-                  selectedInvoices: management.selectedInvoices,
-                  profile,
-                  managementCombination: selectedCombination,
-                  bankAccountInfo: bankAccountInfoHTML,
-                  trackId: management.id,
-                  debtorName: dataDebtor?.name,
-                  attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
-                });
-
-                const emailResult = await sendTrackEmail(emailPayload, session.token, profile.client_id);
-
-                if (emailResult.success) {
-                  toast.success(t("emailSent", { email: group.email }));
-                } else {
-                  toast.warning(
-                    t("emailFailed", { email: group.email })
-                  );
-                }
-              }
-            } else {
-              // For multiple managements, collect attachments from each one.
-              const emailAttachments: EmailAttachment[] = [];
-              for (const management of group.managements) {
-                if (management.formData.files && management.formData.files.length > 0) {
-                  const converted = await Promise.all(
-                    management.formData.files.map((file) =>
-                      fileToEmailAttachment(file)
-                    )
-                  );
-                  emailAttachments.push(...converted);
-                }
-              }
-
-              const emailPayload = buildMultipleEmailPayload({
-                managements: group.managements,
-                profile,
-                contactEmail: group.email,
-                contactName: group.contactName,
-                bankAccountInfo: bankAccountInfoHTML,
-                debtorName: dataDebtor?.name,
-                attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
-              });
-
-              const emailResult = await sendMultipleManagementEmail(
-                emailPayload,
-                session.token,
-                profile.client_id
-              );
-
-              if (emailResult.success) {
-                toast.success(
-                  t("emailMultipleSent", { count: group.managements.length, email: group.email })
-                );
-              } else {
-                toast.warning(
-                  t("emailFailed", { email: group.email })
-                );
-              }
-            }
-          } catch (error) {
-            toast.warning(t("emailSendError", { email: group.email }));
+        const recipients = summaryEmailRecipients(
+          managementsToEmail.map(({ formData }) => ({
+            type: formData.contactType,
+            value: formData.contactValue,
+          }))
+        );
+        for (const { email, count } of recipients) {
+          if (!queued.success) {
+            toast.warning(t("emailSendError", { email }));
+          } else if (count > 1) {
+            toast.success(t("emailMultipleSent", { count, email }));
+          } else {
+            toast.success(t("emailSent", { email }));
           }
         }
       }
@@ -837,6 +747,7 @@ export const AddManagementTab = ({
             selectedInvoices={selectedInvoices}
             onInvoicesSelected={handleInvoicesSelected}
             onValidationChange={handleStep1ValidationChange}
+            preselectedInvoiceIds={preselectedInvoiceIds}
           />
         );
       case 1:
@@ -848,6 +759,7 @@ export const AddManagementTab = ({
             selectedInvoices={selectedInvoices}
             onValidationChange={handleStep2ValidationChange}
             onNoEmailContact={setContactHasNoEmail}
+            allowNoResultDate={taskScopeActive}
           />
         );
       case 2:

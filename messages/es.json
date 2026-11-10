@@ -163,6 +163,11 @@
     "description": "Vas a ser desconectado automáticamente por inactividad en:",
     "stayLoggedIn": "Continuar sesión"
   },
+  "errorScreen": {
+    "title": "Algo salió mal",
+    "description": "Ocurrió un error inesperado al cargar la página. Recárgala para continuar.",
+    "reload": "Recargar página"
+  },
   "auth": {
     "login": {
       "title": "Bienvenidos/as",
@@ -356,11 +361,19 @@
       "view_all": "Ver todos",
       "no_subject": "(sin asunto)",
       "no_body": "Este correo no tiene contenido de texto",
+      "original": {
+        "label": "Original",
+        "show_images": "Mostrar imágenes",
+        "loading": "Cargando el correo original…",
+        "unavailable": "No se pudo cargar el correo original",
+        "title": "Correo original"
+      },
       "message": "Mensaje",
       "attachments": "Adjuntos",
       "link_to_debtor": "Vincular a un deudor",
       "linked_to": "Vinculado",
       "auto_linked_to": "Vinculado automáticamente",
+      "identified_debtor": "Deudor identificado",
       "matched_by_folio": "por el folio detectado en el correo",
       "matched_by_domain": "por el dominio del remitente",
       "matched_by_rut": "por el RUT detectado",
@@ -377,10 +390,15 @@
       "link_action": "Vincular",
       "linking": "Vinculando...",
       "linked_success": "Correo vinculado correctamente",
-      "status_pending": "Pendiente",
-      "status_linked": "Vinculado",
+      "link_pending_note": "Este comprobante queda pendiente hasta vincularlo.",
+      "previous_email": "Correo anterior",
+      "next_email": "Correo siguiente",
+      "position": "{current} de {total}",
       "loading": "Cargando...",
       "empty_filter": "No hay correos que coincidan con este filtro.",
+      "search_placeholder": "Buscar por remitente, asunto o deudor (nombre, código o RUT)",
+      "load_more": "Cargar más",
+      "empty_search": "No hay correos que coincidan con la búsqueda.",
       "intent": {
         "COMPROBANTE_PAGO": "Comprobante",
         "SOLICITUD_FACTURA": "Solicitud de factura",
@@ -393,6 +411,7 @@
         "AUSENCIA_TEMPORAL": "Fuera de oficina",
         "DEUDA_DESCONOCIDA": "Desconoce la deuda",
         "FACTURA_RECLAMADA": "Factura reclamada",
+        "FACTURA_CONTABILIZADA": "Factura contabilizada",
         "OTRA": "Otra / a revisión"
       },
       "agent": {
@@ -400,7 +419,6 @@
         "suggestion": "Sugerencia disponible",
         "review_guardrail": "A revisión · guardrail",
         "review": "A revisión",
-        "matching": "Ruteado a matching",
         "shadow": "Registrado en modo sombra",
         "contact_review": "Contacto por revisar",
         "contact_review_note": "El remitente avisó que ya no gestiona las cuentas por pagar. Queda un pendiente para que el ejecutivo actualice los contactos del deudor."
@@ -416,9 +434,19 @@
         "suggested_reply": "Borrador sugerido",
         "suggested_reply_hint": "Generado por el clasificador — no se envía en esta fase"
       },
+      "sent": {
+        "to": "Para",
+        "QUIRON": "Quirón",
+        "COLLECTOR": "Collector",
+        "EXECUTIVE": "Ejecutivo",
+        "partial_view": "Vista parcial: de este envío solo se guardó el texto variable, no la plantilla completa.",
+        "empty": "No hay correos enviados.",
+        "load_more": "Cargar más enviados"
+      },
       "filter": {
         "unhandled": "No gestionados",
-        "all": "Todos"
+        "all": "Todos",
+        "sent": "Enviados"
       }
     },
     "accessDenied": {
@@ -893,7 +921,7 @@
     "keyReasons": {
       "title": "Razones clave de llamada",
       "unfulfilledCommitment": "Compromiso incumplido",
-      "overdueDebt": "Deuda vencida",
+      "overdueDebt": "Deuda vencida total (con litigio)",
       "expired": "vencido",
       "cashEstimate": "Estimación de caja",
       "collected": "Recaudado",
@@ -915,7 +943,8 @@
       "sections": {
         "situation": "Lectura en 5 segundos",
         "focus": "Foco de ejecución",
-        "negotiation": "Control de negociación"
+        "negotiation": "Control de negociación",
+        "needs": "Qué necesita cada factura"
       }
     },
     "creditRisk": {
@@ -995,7 +1024,6 @@
       "back": "Volver",
       "continue": "Continuar",
       "emailSent": "Email enviado a {email}",
-      "emailFailed": "Email a {email} no pudo enviarse",
       "emailMultipleSent": "Email de {count} gestiones enviado a {email}",
       "emailSendError": "Error al enviar email a {email}",
       "noLitigationsSelected": "No hay litigios seleccionados para normalizar",
@@ -1069,6 +1097,9 @@
       "columnFilterDescription": "Selecciona las columnas que deseas mostrar en la tabla de facturas."
     },
     "stepTwo": {
+      "noResultDate": "El deudor no dio fecha",
+      "noDateReason": "¿Con quién hablaste y por qué no hay fecha?",
+      "validationNoDateReason": "Indica por qué no hay fecha",
       "managementSelection": "Selección de Gestión",
       "managementType": "Tipo de gestión",
       "selectManagementType": "Selecciona un tipo de gestión",
@@ -1260,6 +1291,29 @@
       "green": "Verde",
       "yellow": "Amarillo",
       "red": "Rojo"
+    },
+    "dailyPlan": {
+      "invoiceProgress": "{done} de {total} facturas con resultado",
+      "debtorNeeds": {
+        "COMPLETE_TECHNICAL_FILE": "Ficha técnica pendiente",
+        "RESPOND_INBOUND": "Correo por responder",
+        "ALLOCATE_UNAPPLIED_FUNDS": "Fondos por imputar",
+        "FIND_VALID_CONTACT": "Buscar contacto vigente"
+      },
+      "reasons": {
+        "BROKEN_COMMITMENT": "Compromiso incumplido",
+        "INSTALLMENT_UNPAID": "Cuota impaga",
+        "CRITICAL_EVENT_OPEN": "Evento crítico",
+        "PAYMENT_ALLOCATION_PENDING": "Pago por imputar",
+        "CREDIT_CAPACITY_AT_RISK": "Línea de crédito en riesgo",
+        "FORWARD_RISK_MATERIAL": "Riesgo futuro",
+        "PORTFOLIO_CASH_DEVIATION": "Desvío de caja",
+        "DUE_DEBT_FOLLOWUP": "Deuda vencida",
+        "INBOUND_INTERPRETATION_PENDING": "Respuesta por revisar",
+        "COMMITMENT_WAIT": "Espera de compromiso",
+        "LITIGATION_WORKFLOW": "Litigio",
+        "CONTRACTUAL_COVERAGE": "Cobertura contractual"
+      }
     }
   },
   "paymentPlans": {
@@ -1617,9 +1671,16 @@
       "sectionDescription": "Selecciona los litigios abiertos del deudor, indica la razón de normalización y resuelve los casos de compensación pendientes.",
       "normalizeButton": "Normalizar"
     },
+    "management": {
+      "date": "Fecha próxima gestión",
+      "time": "Hora próxima gestión",
+      "sendEmail": "Enviar resumen por email después de guardar.",
+      "emailSent": "Email enviado a {email}",
+      "emailFailed": "Email a {email} no pudo enviarse",
+      "contactWithoutEmail": "El contacto seleccionado no tiene email; no se envió el correo",
+      "trackError": "El litigio se guardó, pero no se pudo registrar la gestión en el histórico"
+    },
     "normalizeForm": {
-      "clientRequired": "El cliente es requerido",
-      "client": "Cliente",
       "debtor": "Deudor",
       "openLitigations": "Litigios abiertos",
       "selected": "{count} seleccionado",
@@ -2886,14 +2947,12 @@
     "disputed_amount": "El deudor manifiesta desacuerdo con el monto",
     "tools": "Herramientas usadas",
     "confidence": "Confianza {value}%",
-    "threshold": "umbral {value}%",
     "secondary": "Intenciones secundarias",
     "view_track": "Ver gestión en el historial →",
     "shadow": "Registrado en modo sombra",
     "shadow_hint": "El agente armó el borrador pero no creó la gestión.",
     "created_by": "Registrada por Quirón",
     "managed_by": "Gestionado por Quirón",
-    "mark_handled": "Marcar como gestionado",
     "mark_pending": "Marcar como pendiente",
     "marked_handled": "Gestionado manualmente por el ejecutivo",
     "suggested_reply": "Borrador sugerido",
@@ -2917,7 +2976,8 @@
       "close": "Cerrar Quirón",
       "subtitle": "IA de cobranza: lee, gestiona y registra en el historial",
       "live": "● Al día",
-      "placeholder": "Pregúntale a Quirón…"
+      "placeholder": "Pregúntale a Quirón…",
+      "thinking": "Quirón está pensando…"
     }
   }
 }

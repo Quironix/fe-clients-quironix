@@ -11,6 +11,9 @@ import { ContactType } from "../config/management-types";
 export interface TrackContact {
   type: ContactType;
   value: string;
+  contactId?: string;
+  name?: string;
+  additionalEmails?: string[];
 }
 
 /**
@@ -58,6 +61,7 @@ export interface CaseData {
 
   // Litigio
   litigationId?: string;
+  litigationIds?: string[];
   litigationData?: any;
 
   // Plan de pago
@@ -82,7 +86,7 @@ export interface CreateTrackPayload {
   observation: string;
   debtor_comment: string;
   executive_comment: string;
-  next_management_date: string; // ISO 8601 format
+  next_management_date?: string; // ISO 8601 format
   case_data?: CaseData;
   invoice_ids: string[];
   metadata?: {
@@ -94,6 +98,7 @@ export interface CreateTrackPayload {
    * Optional — omit if there are no attachments.
    */
   track_attachments?: string[];
+  track_attachment_names?: string[];
 }
 
 /**
