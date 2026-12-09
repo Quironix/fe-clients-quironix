@@ -23,8 +23,7 @@ const ManagementFields = ({ control }: { control: Control<any> }) => {
   const holidaySet = useHolidaySet(session?.token, profile?.client_id);
 
   const isDateDisabled = useCallback(
-    (date: Date) =>
-      isNextManagementDateDisabled(date, { holidaySet, dueDateCap: null }),
+    (date: Date) => isNextManagementDateDisabled(date, { holidaySet }),
     [holidaySet]
   );
 
