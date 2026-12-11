@@ -1,4 +1,4 @@
-import { MOCK_TEAM_CAPACITY } from "../constants/mock-extras";
+import { CardMessage } from "./card-message";
 import { TeamCapacityMember } from "../types";
 import { avatar, cardBody, DashCard, DashCardHeader, TONE_COLOR, track } from "./dash-card";
 
@@ -104,26 +104,10 @@ export const TeamCapacityCard: React.FC<TeamCapacityCardProps> = ({
     );
   }
 
-  const rows = MOCK_TEAM_CAPACITY;
-  const worst = [...rows].sort((a, b) => b.pct - a.pct)[0];
-
   return (
     <DashCard>
-      <DashCardHeader
-        title="Carga del equipo"
-        sub="Casos asignados vs. capacidad · datos ilustrativos"
-      />
-      <div className={cardBody}>
-        {rows.map((c) => (
-          <CapacityRow
-            key={c.executiveId}
-            name={c.executiveName}
-            pct={c.pct}
-            label={`${c.pct}% · ${c.cases} casos`}
-          />
-        ))}
-        {worst && <WorstNote name={worst.executiveName} pct={worst.pct} />}
-      </div>
+      <DashCardHeader title="Carga del equipo" />
+      <CardMessage>Sin datos</CardMessage>
     </DashCard>
   );
 };

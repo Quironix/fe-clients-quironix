@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import React, { ReactNode } from "react";
-import { MOCK_PIPELINE } from "../constants/mock-extras";
 import { UpcomingCommitmentDay } from "../types";
+import { CardMessage } from "./card-message";
 import { btnGhost, DashCard, DashCardHeader } from "./dash-card";
 
 export interface PipelineCardProps {
@@ -61,15 +61,11 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({
     <DashCard>
       <DashCardHeader
         title="Lo que viene — próximos vencimientos"
-        sub={
-          hasRealData
-            ? "Anticípate: compromisos agendados"
-            : "Anticípate: compromisos futuros · datos ilustrativos"
-        }
+        sub="Anticípate: compromisos agendados"
       />
 
       {isLoading ? (
-        <div className="p-4 text-[13px] text-gray-500">Cargando próximos vencimientos...</div>
+        <CardMessage>Cargando…</CardMessage>
       ) : hasRealData ? (
         data.map((day) => (
           <PipeDay
@@ -89,17 +85,7 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({
           </PipeDay>
         ))
       ) : (
-        MOCK_PIPELINE.map((day) => (
-          <PipeDay
-            key={day.when}
-            when={day.when}
-            count={`${day.items.length} caso${day.items.length > 1 ? "s" : ""}`}
-          >
-            {day.items.map((item) => (
-              <PipeItem key={item.debtorName} name={item.debtorName} note={item.note} amount={item.amount} />
-            ))}
-          </PipeDay>
-        ))
+        <CardMessage>Sin compromisos agendados</CardMessage>
       )}
     </DashCard>
   );
