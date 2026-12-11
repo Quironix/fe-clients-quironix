@@ -918,6 +918,53 @@
       "keyReasons": "Razones clave",
       "addManagement": "Agregar gestión"
     },
+    "callCopilot": {
+      "title": "Copiloto de llamada",
+      "statusConnecting": "Conectando transcripción…",
+      "statusLive": "Transcribiendo en vivo",
+      "statusError": "No se pudo transcribir la llamada",
+      "statusEnded": "Llamada finalizada",
+      "listening": "Escuchando…",
+      "proposalsCount": "{count, plural, one {# propuesta} other {# propuestas}}",
+      "suggestedCount": "{count, plural, one {# gestión sugerida} other {# gestiones sugeridas}}",
+      "review": "Revisar",
+      "save": "Guardar",
+      "saved": "Guardada",
+      "acceptAndSend": "Aceptar y enviar resumen",
+      "savedProgress": "{saved} de {total} guardadas",
+      "registered": "{count, plural, one {# gestión registrada} other {# gestiones registradas}}",
+      "nextManagement": "Próxima gestión: {date}",
+      "noAnswerComments": {
+        "DEBTOR_UNREACHABLE": "Deudor inubicable",
+        "INCREASE_PRESSURE": "Aumentar presión",
+        "NO_PROGRESS": "Sin progreso"
+      },
+      "expand": "Ver propuestas y transcripción",
+      "collapse": "Cerrar panel",
+      "close": "Cerrar",
+      "noProposals": "Aún no hay propuestas de gestión.",
+      "invoices": "Facturas",
+      "amount": "Monto",
+      "commitmentDate": "Fecha de compromiso",
+      "paymentDate": "Fecha de pago",
+      "accept": "Aceptar",
+      "edit": "Editar",
+      "dismiss": "Descartar",
+      "reviewRequired": "Revisar antes de aceptar",
+      "transcript": "Transcripción",
+      "executive": "Ejecutivo",
+      "debtor": "Deudor",
+      "reasons": {
+        "invoices_unresolved": "Facturas sin identificar",
+        "invoices_not_found": "Factura no encontrada",
+        "date_unparseable": "Fecha no entendida",
+        "date_in_past": "Fecha pasada",
+        "date_in_future": "Fecha futura",
+        "amount_far_below_balance": "Monto muy bajo el saldo",
+        "amount_above_balance": "Monto sobre el saldo",
+        "amount_missing": "Sin monto"
+      }
+    },
     "keyReasons": {
       "title": "Razones clave de llamada",
       "unfulfilledCommitment": "Compromiso incumplido",
@@ -945,7 +992,9 @@
         "focus": "Foco de ejecución",
         "negotiation": "Control de negociación",
         "needs": "Qué necesita cada factura"
-      }
+      },
+      "showMore": "Ver argumento y alertas",
+      "showLess": "Ocultar argumento y alertas"
     },
     "creditRisk": {
       "currentCredit": "Crédito actual",
@@ -1294,6 +1343,8 @@
     },
     "dailyPlan": {
       "invoiceProgress": "{done} de {total} facturas con resultado",
+      "pendingInvoices": "Facturas por gestionar",
+      "otherTasks": "Otras tareas",
       "debtorNeeds": {
         "COMPLETE_TECHNICAL_FILE": "Ficha técnica pendiente",
         "RESPOND_INBOUND": "Correo por responder",
@@ -1606,6 +1657,32 @@
       "title": "¿Desde cuándo traer los movimientos?",
       "description": "Selecciona una fecha para importar movimientos anteriores (máximo 30 días) o continúa sin seleccionar para usar la fecha actual.",
       "continuing": "Continuar..."
+    },
+    "connection": {
+      "disconnected": "{account} desconectada {ago}",
+      "disconnectedDetail": "Los pagos de esa cuenta no se están cargando.",
+      "disconnectedMany": "{count} cuentas desconectadas",
+      "disconnectedManyDetail": "Los pagos de esas cuentas no se están cargando.",
+      "providerDown": "{bank} con problemas en Fintoc {ago}",
+      "providerDownDetail": "Los movimientos pueden llegar con atraso; se recuperan solos.",
+      "stale": "Movimientos de {account} con atraso {ago}",
+      "staleDetail": "Ya lo estamos revisando.",
+      "warningMany": "{count} cuentas con movimientos atrasados",
+      "warningManyDetail": "Se recuperan solos cuando el banco vuelva a responder.",
+      "viewAccounts": "Ver cuentas",
+      "dismiss": "Cerrar",
+      "reconnect": "Reconectar",
+      "viewIncident": "Ver incidente",
+      "lastRefreshed": "Actualizada {date}",
+      "status": {
+        "ACTIVE": "Conectada",
+        "LOGIN_REQUIRED": "Desconectada",
+        "PROVIDER_DOWN": "Banco con problemas",
+        "STALE": "Con atraso"
+      },
+      "tableHeader": "Conexión",
+      "askAdmin": "Avísale a un administrador para reconectarla.",
+      "askAdminMany": "Avísale a un administrador para reconectarlas."
     }
   },
   "litigation": {

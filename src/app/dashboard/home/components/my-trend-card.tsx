@@ -1,6 +1,7 @@
 import React from "react";
 import { WeeklyCashTrendItem } from "../types";
 import { CardMessage, loadingOrEmpty } from "./card-message";
+import { cardBody, DashCard, DashCardHeader } from "./dash-card";
 
 export interface MyTrendCardProps {
   data?: WeeklyCashTrendItem[];
@@ -13,12 +14,10 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
 }) => {
   if (!data || data.length === 0) {
     return (
-      <div className="qxv2-card qxv2-v2-card">
-        <div className="qxv2-card-h">
-          <h3>Mi tendencia</h3>
-        </div>
+      <DashCard>
+        <DashCardHeader title="Mi tendencia" />
         <CardMessage>{loadingOrEmpty(isLoading)}</CardMessage>
-      </div>
+      </DashCard>
     );
   }
 
@@ -34,7 +33,7 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
   const y = (v: number) => h - pad - ((v - min) / rg) * (h - pad * 2);
   const pts = series.map((v, i) => [x(i), y(v)] as const);
   const line = pts.map((p) => p.join(",")).join(" ");
-  const color = "#1FA35C";
+  const color = "var(--good)";
 
   const latestVal = series[n - 1] || 0;
   const latestFormatted =
@@ -43,59 +42,33 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
       : `$${Math.round(latestVal).toLocaleString("es-CL")}`;
 
   return (
-    <div className="qxv2-card qxv2-v2-card">
-      <div className="qxv2-card-h">
-        <h3>Mi tendencia</h3>
-        <span className="qxv2-h-sub">
-          Caja recuperada por semana (últimas 8)
-        </span>
-      </div>
-      <div className="qxv2-body">
+    <DashCard>
+      <DashCardHeader
+        title="Mi tendencia"
+        sub="Caja recuperada por semana (últimas 8)"
+      />
+      <div className={cardBody}>
         <>
-          <svg
-            viewBox={`0 0 ${w} ${h}`}
-            preserveAspectRatio="none"
-            style={{ width: "100%", height: 60, display: "block" }}
-          >
-            <polygon
-              points={`0,${h} ${line} ${w},${h}`}
-              fill={color}
-              opacity={0.08}
-            />
-            <polyline
-              points={line}
-              fill="none"
-              stroke={color}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {pts.length > 0 && (
-              <circle
-                cx={pts[n - 1][0]}
-                cy={pts[n - 1][1]}
-                r={2.6}
-                fill={color}
+            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="block h-[60px] w-full">
+              <polygon points={`0,${h} ${line} ${w},${h}`} fill={color} opacity={0.08} />
+              <polyline
+                points={line}
+                fill="none"
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-            )}
-          </svg>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginTop: 6,
-              fontSize: 11,
-              fontWeight: 800,
-              color: "#98A2B3",
-            }}
-          >
-            <span>hace {n} sem.</span>
-            <span style={{ color: "var(--qx-good-tx)" }}>
-              Esta semana: {latestFormatted}
-            </span>
-          </div>
+              {pts.length > 0 && (
+                <circle cx={pts[n - 1][0]} cy={pts[n - 1][1]} r={2.6} fill={color} />
+              )}
+            </svg>
+            <div className="mt-1.5 flex justify-between text-[11px] font-extrabold text-gray-400">
+              <span>hace {n} sem.</span>
+              <span className="text-good-fg">Esta semana: {latestFormatted}</span>
+            </div>
         </>
       </div>
-    </div>
+    </DashCard>
   );
 };

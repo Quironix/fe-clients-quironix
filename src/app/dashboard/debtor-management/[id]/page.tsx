@@ -24,6 +24,7 @@ import Header from "../../components/header";
 import { Main } from "../../components/main";
 import TitleSection from "../../components/title-section";
 import { useDebtorsStore } from "../../debtors/store";
+import { CallCopilotBar } from "../components/call-copilot-bar";
 import { DebtorContacts } from "../components/debtor-contacts";
 import { AddManagementTab } from "../components/tabs/add-management-tab";
 import { useTaskScope } from "../hooks/useTaskScope";
@@ -162,7 +163,18 @@ const Content = ({ params }: PageProps) => {
                   (contact.channel as "email" | "phone" | "whatsapp") ||
                   "email",
               }))}
-            callSchedule={dataDebtor.attention_days_hours || t("contacts.notDefined")}
+            callSchedule={
+              (Array.isArray(dataDebtor.attention_days_hours)
+                ? dataDebtor.attention_days_hours
+                    .filter((d: any) => d?.day)
+                    .map((d: any) =>
+                      [d.day, [d.hour_start, d.hour_end].filter(Boolean).join(" - ")]
+                        .filter(Boolean)
+                        .join(" ")
+                    )
+                    .join(", ")
+                : dataDebtor.attention_days_hours) || t("contacts.notDefined")
+            }
             clientId={profile?.client?.id ?? ""}
             accessToken={session?.token ?? ""}
             onContactChange={setActiveContact}
@@ -184,6 +196,13 @@ const Content = ({ params }: PageProps) => {
             onContactChange={setActiveContact}
           />
         )}
+
+        <CallCopilotBar
+          debtorId={id}
+          accessToken={session?.token ?? ""}
+          clientId={profile?.client?.id ?? ""}
+          onApply={() => setActiveTab("add-management")}
+        />
 
         <div className="bg-white p-5 rounded-md shadow-xl mt-5 min-h-auto flex flex-col">
           <Tabs

@@ -74,10 +74,7 @@ import { AlertCircle } from "lucide-react";
 
 import { Invoice } from "@/app/dashboard/payment-plans/store";
 import { useHolidaySet } from "@/app/dashboard/debtor-management/hooks/useHolidaySet";
-import {
-  computeDueDateCap,
-  isNextManagementDateDisabled as checkNextManagementDateDisabled,
-} from "@/app/dashboard/debtor-management/utils/next-management-date";
+import { isNextManagementDateDisabled as checkNextManagementDateDisabled } from "@/app/dashboard/debtor-management/utils/next-management-date";
 
 interface StepTwoProps {
   dataDebtor: any;
@@ -462,15 +459,9 @@ export const StepTwo = ({
   // Si la carga de feriados falla, el resto de las reglas sigue aplicando.
   const holidaySet = useHolidaySet(session?.token, profile?.client_id);
 
-  const dueDateCap = useMemo(
-    () => computeDueDateCap(selectedInvoices || [], holidaySet),
-    [selectedInvoices, holidaySet]
-  );
-
   const isNextManagementDateDisabled = useCallback(
-    (date: Date) =>
-      checkNextManagementDateDisabled(date, { holidaySet, dueDateCap }),
-    [holidaySet, dueDateCap]
+    (date: Date) => checkNextManagementDateDisabled(date, { holidaySet }),
+    [holidaySet]
   );
 
   const onValidationChangeRef = useRef(onValidationChange);

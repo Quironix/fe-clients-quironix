@@ -7,9 +7,9 @@ export const HERO_PERIOD_LABELS: Record<HeroPeriod, string> = {
 };
 
 export const CASH_DEVIATION_SEGMENT_COLORS: Record<string, string> = {
-  litigio: "#9333EA",
-  compromiso: "#DC2626",
-  fase1: "#F27313",
-  pago: "#3B82F6",
-  otras: "#94A3B8",
+  litigio: "var(--seg-litigio)",
+  compromiso: "var(--seg-compromiso)",
+  fase1: "var(--seg-fase1)",
+  pago: "var(--seg-pago)",
+  otras: "var(--seg-otras)",
 };

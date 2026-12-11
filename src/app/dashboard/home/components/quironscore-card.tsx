@@ -4,10 +4,10 @@ import { useProfileContext } from "@/context/ProfileContext";
 import { useQuironscore } from "../hooks/useDashboardAggregates";
 import { buildQuironscoreView } from "../utils/quironscore-view";
 import { QuironAiButton } from "./ai/quiron-buttons";
+import { DashCard, DashCardHeader, pill, TONE_COLOR, track } from "./dash-card";
 
-const toneColor = (v: number) =>
-  v < 34 ? "#EF4444" : v < 67 ? "#F59E0B" : "#1FA35C";
-const MUTED = "#9AA3B5";
+const toneColor = (v: number | null) =>
+  TONE_COLOR[v === null ? "none" : v < 34 ? "bad" : v < 67 ? "warn" : "good"];
 
 export const QuironscoreCard: React.FC = () => {
   const { session, profile } = useProfileContext();
@@ -22,40 +22,15 @@ export const QuironscoreCard: React.FC = () => {
   const offset = circumference - ((view.score ?? 0) / 100) * circumference;
 
   return (
-    <div className="qxv2-card qxv2-score">
-      <div className="qxv2-card-h">
-        <h3>Quironscore</h3>
-        <span
-          className="qxv2-h-sub"
-          style={{
-            fontSize: 10.5,
-            background: "var(--qx-blue-soft)",
-            color: "var(--qx-blue-bright)",
-            fontWeight: 800,
-            padding: "3px 9px",
-            borderRadius: 999,
-          }}
-        >
-          En calibración
-        </span>
-        <QuironAiButton
-          topic="quironscore"
-          variant="ghost"
-          size="sm"
-          style={{ marginLeft: "auto" }}
-        />
-      </div>
-      <div className="qxv2-sc-top">
-        <div className="qxv2-donut">
+    <DashCard>
+      <DashCardHeader title="Quironscore">
+        <span className={pill}>En calibración</span>
+        <QuironAiButton topic="quironscore" variant="ghost" size="sm" className="ml-auto" />
+      </DashCardHeader>
+      <div className="flex items-center gap-4 px-5 pt-3.5 pb-1.5">
+        <div className="relative size-[112px] flex-none">
           <svg viewBox="0 0 112 112">
-            <circle
-              cx="56"
-              cy="56"
-              r="48"
-              fill="none"
-              stroke="#EFF1F7"
-              strokeWidth="10"
-            />
+            <circle cx="56" cy="56" r="48" fill="none" stroke="var(--color-gray-100)" strokeWidth="10" />
             {view.score !== null && (
               <circle
                 cx="56"
@@ -71,60 +46,53 @@ export const QuironscoreCard: React.FC = () => {
               />
             )}
           </svg>
-          <div className="qxv2-d-val">
+          <div className="absolute inset-0 grid place-items-center">
             <div>
-              <b>{view.score ?? "N/A"}</b>
-              <i>DE 100</i>
+              <b className="block text-center text-[27px] font-black tracking-[-0.02em]">
+                {view.score ?? "N/A"}
+              </b>
+              <i className="block text-center text-[10px] font-extrabold not-italic tracking-[0.06em] text-gray-400">
+                DE 100
+              </i>
             </div>
           </div>
         </div>
-        <div className="qxv2-sc-side">
-          <span className="qxv2-band">
+        <div>
+          <span className="inline-block rounded-full bg-gray-100 px-2.5 py-1 text-[11.5px] font-extrabold text-gray-600">
             {isLoading ? "Cargando…" : view.headline}
           </span>
           {data?.calculationDate && (
-            <div className="qxv2-scale">
+            <div className="mt-1.5 text-[11px] font-semibold text-gray-400">
               Calculado al {data.calculationDate}
             </div>
           )}
-          <div className="qxv2-scale">
+          <div className="mt-1.5 text-[11px] font-semibold text-gray-400">
             Caja 45 · Rating 25 · Gestión 15 · Credibilidad 15
           </div>
         </div>
       </div>
-      <div className="qxv2-sc-comps">
+      <div className="flex flex-col gap-2 px-5 pt-2">
         {view.components.map((c) => (
-          <div className="qxv2-sc-comp" key={c.label} title={c.detail}>
-            <span className="qxv2-c-name">
+          <div className="grid grid-cols-[1fr_90px_28px] items-center gap-2.5" key={c.label} title={c.detail}>
+            <span className="text-xs font-bold text-gray-600">
               {c.label}
-              <small
-                style={{ display: "block", color: MUTED, fontWeight: 500 }}
-              >
-                {c.detail}
-              </small>
+              <small className="block font-medium text-gray-400">{c.detail}</small>
             </span>
-            <span className="qxv2-c-track">
+            <span className={`${track} h-1.5`}>
               <span
-                className="qxv2-c-fill"
-                style={{
-                  width: `${c.value ?? 0}%`,
-                  background: c.value === null ? MUTED : toneColor(c.value),
-                }}
+                className="block h-full rounded-full"
+                style={{ width: `${c.value ?? 0}%`, background: toneColor(c.value) }}
               />
             </span>
-            <span
-              className="qxv2-c-val"
-              style={{ color: c.value === null ? MUTED : toneColor(c.value) }}
-            >
+            <span className="text-right text-xs font-extrabold" style={{ color: toneColor(c.value) }}>
               {c.value ?? "N/A"}
             </span>
           </div>
         ))}
       </div>
-      <div className="qxv2-sc-note">
-        Si falta un componente no hay Quironscore: no se inventa ni se
-        redistribuye su peso.
+      <div className="px-5 pt-3 pb-[18px] text-[11px] font-semibold italic text-gray-400">
+        Si falta un componente no hay Quironscore: no se inventa ni se redistribuye su peso.
       </div>
-    </div>
+    </DashCard>
   );
 };
