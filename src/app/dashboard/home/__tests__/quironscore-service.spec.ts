@@ -15,7 +15,7 @@ describe("getQuironscore", () => {
     respond({ data: null });
     const data = await getQuironscore("token", "client-1");
     expect(data).toBeNull();
-    expect(buildQuironscoreView(data).headline).toBe("Sin cálculo todavía");
+    expect(buildQuironscoreView(data).status).toBe("Aún sin datos");
   });
 
   it("desenvuelve la foto del Quironscore", async () => {

@@ -1,87 +1,72 @@
 import { QuironscoreData } from "../types";
 
+export type ScoreTone = "good" | "warn" | "bad" | "none";
+
 export interface QuironscoreComponentView {
   label: string;
   weight: number;
   value: number | null;
-  detail: string;
 }
 
 export interface QuironscoreView {
   score: number | null;
-  headline: string;
+  tone: ScoreTone;
+  status: string;
+  advice: string | null;
   components: QuironscoreComponentView[];
 }
 
-const pct = (ratio: number | null) =>
-  ratio === null ? "—" : `${Math.round(ratio * 100)}%`;
+const STATUS: Record<ScoreTone, string> = {
+  good: "Bien encaminado",
+  warn: "Por mejorar",
+  bad: "En riesgo",
+  none: "Aún sin datos",
+};
 
-const round1 = (value: number | null) =>
-  value === null ? null : Math.round(value * 10) / 10;
+const ADVICE: Record<string, string> = {
+  Caja: "cobrar lo que vence este mes",
+  Atraso: "bajar el atraso de la cartera",
+  Gestión: "cumplir el plan del día",
+  Credibilidad: "que los deudores cumplan lo que prometen",
+};
 
-export function buildQuironscoreView(
-  data: QuironscoreData | null,
-): QuironscoreView {
+const ALL_GOOD_FROM = 85;
+
+export const scoreTone = (value: number | null): ScoreTone =>
+  value === null ? "none" : value < 34 ? "bad" : value < 67 ? "warn" : "good";
+
+const round = (value: number | null, decimals: number) =>
+  value === null ? null : Math.round(value * 10 ** decimals) / 10 ** decimals;
+
+const buildAdvice = (components: QuironscoreComponentView[]) => {
+  const present = components.filter((c) => c.value !== null);
+  if (present.length === 0) return null;
+  if (present.every((c) => c.value >= ALL_GOOD_FROM)) return "Todas las piezas van bien.";
+  const best = present.reduce((a, b) =>
+    b.weight * (100 - b.value) > a.weight * (100 - a.value) ? b : a,
+  );
+  return `Lo que más puede subir tu puntaje es ${ADVICE[best.label]}.`;
+};
+
+export function buildQuironscoreView(data: QuironscoreData | null): QuironscoreView {
   if (!data) {
-    return {
-      score: null,
-      headline: "Sin cálculo todavía",
-      components: [],
-    };
+    return { score: null, tone: "none", status: STATUS.none, advice: null, components: [] };
   }
 
-  const { cash, rating, go, credibility } = data;
   const components: QuironscoreComponentView[] = [
-    {
-      label: "Caja",
-      weight: 45,
-      value: round1(cash.score),
-      detail:
-        cash.raw === null
-          ? "sin estimado exigible"
-          : `${Math.round(cash.raw)}% de lo exigible · ${Math.round(
-              cash.pctMonthDue ?? 0,
-            )}% del mes exigible`,
-    },
-    {
-      label: "Rating de atraso",
-      weight: 25,
-      value: round1(rating.score),
-      detail: [
-        `cobertura ${pct(rating.coverageBalance)} del saldo`,
-        rating.cutStatus === "PROVISIONAL_C0" ? "cortes provisionales" : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    },
-    {
-      label: "Gestión operativa",
-      weight: 15,
-      value: round1(go.score),
-      detail:
-        go.planned === 0
-          ? "esperando el primer plan del Sistema de Tareas"
-          : `${go.compliant} de ${go.planned} a tiempo`,
-    },
-    {
-      label: "Credibilidad",
-      weight: 15,
-      value: round1(credibility.score),
-      detail: `cobertura ${pct(credibility.coverage)} (${credibility.n} de ${credibility.universeN} deudores)`,
-    },
+    { label: "Caja", weight: 45, value: round(data.cash.score, 0) },
+    { label: "Atraso", weight: 25, value: round(data.rating.score, 0) },
+    { label: "Gestión", weight: 15, value: round(data.go.score, 0) },
+    { label: "Credibilidad", weight: 15, value: round(data.credibility.score, 0) },
   ];
-  const missing = components.filter((c) => c.value === null);
+  const score = round(data.quironscore, 1);
+  const tone = scoreTone(score);
 
   return {
-    score: round1(data.quironscore),
-    headline:
-      data.quironscore === null
-        ? "Información insuficiente"
-        : missing.length > 0
-          ? `Calculado con ${components.length - missing.length} de ${components.length} piezas · falta ${missing
-              .map((c) => c.label)
-              .join(", ")}`
-          : "En calibración",
+    score,
+    tone,
+    status: STATUS[tone],
+    advice: score === null ? null : buildAdvice(components),
     components,
   };
 }
