@@ -91,7 +91,7 @@ export const QuironscoreCard: React.FC = () => {
         ))}
       </div>
       <div className="px-5 pt-3 pb-[18px] text-[11px] font-semibold italic text-gray-400">
-        Si falta un componente no hay Quironscore: no se inventa ni se redistribuye su peso.
+        Si falta una pieza, el total se calcula con las demás repartiendo su peso; con dos o más faltantes no hay total.
       </div>
     </DashCard>
   );

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CreditCard,
   FileX2,
-  Gauge,
   History,
   Scale,
   ShieldCheck,
@@ -41,7 +40,6 @@ export const KeyReasonsTab = ({
 }: KeyReasonsTabProps) => {
   const t = useTranslations("debtorManagement.keyReasonsTab");
   const tDetail = useTranslations("debtorManagement.detail");
-  const tKpis = useTranslations("debtorManagement.debtorKpis");
   const tLastManagements = useTranslations(
     "debtorManagement.lastManagementsCard",
   );
@@ -111,15 +109,9 @@ export const KeyReasonsTab = ({
       </div>
       <div className="h-full w-2xl overflow-y-auto">
         <div className="flex flex-col gap-3">
-          <KeyReasons callReasons={collectionProfile.call_reasons} />
+          <DebtorKpisCard debtorId={debtorId} />
 
-          <CardCollapsible
-            icon={<Gauge />}
-            title={tKpis("title")}
-            defaultOpen={true}
-          >
-            <DebtorKpisCard debtorId={debtorId} />
-          </CardCollapsible>
+          <KeyReasons callReasons={collectionProfile.call_reasons} />
 
           <CardCollapsible
             icon={<ShieldCheck />}

@@ -35,6 +35,18 @@ describe("buildQuironscoreView (PRD KPIs Parte C)", () => {
     );
   });
 
+  it("con 3 de 4 piezas muestra el total parcial y dice qué falta", () => {
+    const view = buildQuironscoreView({
+      ...DATA,
+      quironscore: 72.35,
+      status: "PARTIAL",
+    });
+    expect(view.score).toBe(72.4);
+    expect(view.headline).toBe(
+      "Calculado con 3 de 4 piezas · falta Gestión operativa",
+    );
+  });
+
   it("marca los cortes provisionales y la cobertura (GTQ-09, GTQ-10)", () => {
     const view = buildQuironscoreView(DATA);
     expect(view.components[1].detail).toBe(

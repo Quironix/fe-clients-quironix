@@ -193,7 +193,7 @@ export interface TeamCapacityMember {
 export interface QuironscoreData {
   calculationDate: string;
   quironscore: number | null;
-  status: "OK" | "INSUFFICIENT_INFORMATION";
+  status: "OK" | "PARTIAL" | "INSUFFICIENT_INFORMATION";
   naCauses: string[];
   classificationStatus: string;
   cash: {
