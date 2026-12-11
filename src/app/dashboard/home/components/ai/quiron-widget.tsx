@@ -23,6 +23,7 @@ import {
   useCashDeviationByPhase,
   useDebtorConcentration,
   useExecutiveSummary,
+  useQuironscore,
 } from "../../hooks/useDashboardAggregates";
 import { useQuironChatStore } from "../../store";
 import { DashboardType } from "../../types";
@@ -97,20 +98,13 @@ function autoQuestionForTopic(topic: string): string {
   }
 }
 
-const MOCK_QUIRONSCORE_CONTEXT = {
-  score: 78,
-  band: "Cartera en rango saludable",
-  deltaLabel: "+3 pts vs semana anterior",
-  history: [64, 67, 69, 70, 71, 73, 75, 76, 78],
-  isMock: true,
-};
-
 interface QuironDatasets {
   kpis: KPI[];
   agingBuckets?: unknown;
   debtorConcentration?: unknown;
   cashDeviation?: unknown;
   executiveSummary?: unknown;
+  quironscore?: unknown;
 }
 
 function toAiKpi(kpi: KPI): Omit<KPI, "invoices"> {
@@ -119,8 +113,14 @@ function toAiKpi(kpi: KPI): Omit<KPI, "invoices"> {
 }
 
 function buildContextForTopic(topic: string, datasets: QuironDatasets): unknown {
-  const { kpis, agingBuckets, debtorConcentration, cashDeviation, executiveSummary } =
-    datasets;
+  const {
+    kpis,
+    agingBuckets,
+    debtorConcentration,
+    cashDeviation,
+    executiveSummary,
+    quironscore,
+  } = datasets;
   const aiKpis = kpis.map(toAiKpi);
 
   if (topic.startsWith("kpi::")) {
@@ -136,7 +136,7 @@ function buildContextForTopic(topic: string, datasets: QuironDatasets): unknown 
     case "debtor-concentration":
       return debtorConcentration;
     case "quironscore":
-      return MOCK_QUIRONSCORE_CONTEXT;
+      return quironscore;
     case "resumen":
     default:
       return { executiveSummary, kpis: aiKpis };
@@ -187,6 +187,12 @@ export const QuironWidget = ({ dashboardType, kpis }: QuironWidgetProps) => {
     enabled: isOpen && effectiveTopic === "cash-deviation",
   });
 
+  const { data: quironscore } = useQuironscore({
+    accessToken,
+    clientId,
+    enabled: isOpen && effectiveTopic === "quironscore",
+  });
+
   const context = useMemo(
     () =>
       buildContextForTopic(effectiveTopic, {
@@ -195,8 +201,17 @@ export const QuironWidget = ({ dashboardType, kpis }: QuironWidgetProps) => {
         debtorConcentration,
         cashDeviation,
         executiveSummary,
+        quironscore,
       }),
-    [effectiveTopic, kpis, agingBuckets, debtorConcentration, cashDeviation, executiveSummary],
+    [
+      effectiveTopic,
+      kpis,
+      agingBuckets,
+      debtorConcentration,
+      cashDeviation,
+      executiveSummary,
+      quironscore,
+    ],
   );
 
   if (!enabled) return null;

@@ -1,5 +1,4 @@
 import React from "react";
-import { MOCK_TODAY_STATS } from "../constants/mock-extras";
 import {
   ContactEffectivenessData,
   TaskProgressData,
@@ -41,7 +40,7 @@ export const TodayStatsGrid: React.FC<TodayStatsGridProps> = ({
   if (isLoading && !hasRealData) {
     return (
       <div className={grid}>
-        <div className={`${subText} p-4`}>Cargando estadísticas de hoy...</div>
+        <div className={`${subText} p-4`}>Cargando…</div>
       </div>
     );
   }
@@ -91,12 +90,16 @@ export const TodayStatsGrid: React.FC<TodayStatsGridProps> = ({
         label: "Caja recuperada hoy",
         value: formattedCash,
         tone: "good",
-        note: "Meta diaria $2,0M",
+        note: "",
       },
     ];
 
     return <StatTiles stats={stats} />;
   }
 
-  return <StatTiles stats={MOCK_TODAY_STATS} />;
+  return (
+    <div className={grid}>
+      <div className={`${subText} p-4`}>Sin datos</div>
+    </div>
+  );
 };

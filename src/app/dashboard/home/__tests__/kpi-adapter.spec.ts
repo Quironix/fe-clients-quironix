@@ -8,19 +8,33 @@ import { buildKpiGridItems } from "../utils/kpi-adapter";
 import { KPI } from "../../overview/services/types";
 
 describe("kpi-adapter (Dashboard V2)", () => {
-  it("should return mock items flagged as _isMock when real KPIs and level 2 data are undefined (§3.8)", () => {
+  it("KPIs with a real source never fall back to mock numbers; only sourceless ones stay illustrative", () => {
     const items = buildKpiGridItems(MOCK_KPIS_MANAGER, undefined, undefined);
-    expect(items).toEqual(
-      MOCK_KPIS_MANAGER.map((item) => ({ ...item, _isMock: true })),
-    );
-    expect(items.every((item) => item._isMock === true)).toBe(true);
+    expect(
+      items.map((i) => [i.name, i.value, i.badge.tx, !!i._isMock]),
+    ).toEqual([
+      ["DSO", "—", "Sin datos", false],
+      ["% Overdue Crítico", "—", "Sin datos", false],
+      ["Generación de Caja", "—", "Sin datos", false],
+      ["Credibilidad compuesta", "—", "Sin datos", false],
+      ["Calidad de Negociación", "58", "→ +0,8 pp", true],
+    ]);
+  });
+
+  it("while level 2 data is loading, its KPIs show 'Cargando' instead of mock numbers", () => {
+    const items = buildKpiGridItems(MOCK_KPIS_JEFE, undefined, {
+      isLoading: true,
+    });
+    const tasks = items.find((i) => i.name === "% Avance de Tareas");
+    expect(tasks).toMatchObject({ value: "—", badge: { tx: "Cargando" } });
+    expect(tasks?._isMock).toBeUndefined();
   });
 
   it("should adapt Level 1 real KPIs into MockKpiDef shape", () => {
     const realKpis: KPI[] = [
       {
         id: "dso-id",
-        name: "DSO (Días de Venta Pendientes)",
+        name: "DSO",
         value: 48.5,
         target: 35,
         unit: "d",
@@ -104,13 +118,13 @@ describe("kpi-adapter (Dashboard V2)", () => {
     const realKpis: KPI[] = [
       {
         id: "credibility-id",
-        name: "Índice credibilidad",
+        name: "Credibilidad compuesta",
         value: 0,
         target: 60,
         unit: "%",
         status: "error",
         category: "produced-quality",
-        description: "Índice de credibilidad",
+        description: "Credibilidad compuesta",
         formula: "CREDIBILITY_INDEX",
         thresholds: { good: 60, warning: 40, direction: "up" },
         history: [],
@@ -120,7 +134,7 @@ describe("kpi-adapter (Dashboard V2)", () => {
 
     const items = buildKpiGridItems(MOCK_KPIS_MANAGER, realKpis);
     const credibilityItem = items.find(
-      (i) => i.name === "Índice de Credibilidad",
+      (i) => i.name === "Credibilidad compuesta",
     );
 
     expect(credibilityItem).toBeDefined();
@@ -151,5 +165,36 @@ describe("kpi-adapter (Dashboard V2)", () => {
     expect(phaseItem?.status).toBe("good");
     expect(phaseItem?.num).toBe(72);
     expect(phaseItem?.target).toBe(60);
+  });
+  it("a KPI without a value (API null) shows 'Sin datos', never 0% or Crítico", () => {
+    const realKpis: KPI[] = [
+      {
+        id: "credibility-id",
+        name: "Credibilidad compuesta",
+        value: 0,
+        hasValue: false,
+        target: 60,
+        unit: "%",
+        status: "error",
+        category: "produced-quality",
+        description: "Credibilidad compuesta",
+        formula: "CREDIBILITY_INDEX",
+        thresholds: { good: 60, warning: 40, direction: "up" },
+        history: [],
+        drillDown: { byCustomer: [], byProduct: [], byRegion: [] },
+      } as unknown as KPI,
+    ];
+
+    const item = buildKpiGridItems(MOCK_KPIS_MANAGER, realKpis).find(
+      (i) => i.name === "Credibilidad compuesta",
+    );
+
+    expect(item).toMatchObject({
+      value: "—",
+      status: "none",
+      badge: { tx: "Sin datos", tone: "none" },
+      trend: [],
+    });
+    expect(item?._isMock).toBeUndefined();
   });
 });

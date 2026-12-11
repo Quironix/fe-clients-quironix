@@ -1,24 +1,27 @@
 import { cn } from "@/lib/utils";
 import { ComponentProps, ReactNode } from "react";
 
-export type Tone = "good" | "warn" | "bad";
+export type Tone = "good" | "warn" | "bad" | "none";
 
 export const TONE_COLOR: Record<Tone, string> = {
   good: "var(--good)",
   warn: "var(--warn)",
   bad: "var(--bad)",
+  none: "var(--color-gray-400)",
 };
 
 export const TONE_TEXT: Record<Tone, string> = {
   good: "text-good-fg",
   warn: "text-warn-fg",
   bad: "text-bad-fg",
+  none: "text-gray-500",
 };
 
 export const TONE_BADGE: Record<Tone, string> = {
   good: "bg-good-bg text-good-fg",
   warn: "bg-warn-bg text-warn-fg",
   bad: "bg-bad-bg text-bad-fg",
+  none: "bg-gray-100 text-gray-500",
 };
 
 export const viewRoot = "flex flex-col gap-4 text-[14px] leading-[1.45] text-gray-900";

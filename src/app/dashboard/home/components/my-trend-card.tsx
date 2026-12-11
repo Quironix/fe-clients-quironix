@@ -1,6 +1,6 @@
 import React from "react";
-import { MOCK_MY_TREND } from "../constants/mock-extras";
 import { WeeklyCashTrendItem } from "../types";
+import { CardMessage, loadingOrEmpty } from "./card-message";
 import { cardBody, DashCard, DashCardHeader } from "./dash-card";
 
 export interface MyTrendCardProps {
@@ -12,8 +12,16 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
   data,
   isLoading,
 }) => {
-  const hasRealData = data && data.length > 0;
-  const series = hasRealData ? data.map((d) => d.amount) : MOCK_MY_TREND.series;
+  if (!data || data.length === 0) {
+    return (
+      <DashCard>
+        <DashCardHeader title="Mi tendencia" />
+        <CardMessage>{loadingOrEmpty(isLoading)}</CardMessage>
+      </DashCard>
+    );
+  }
+
+  const series = data.map((d) => d.amount);
   const w = 620;
   const h = 60;
   const pad = 4;
@@ -37,17 +45,10 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
     <DashCard>
       <DashCardHeader
         title="Mi tendencia"
-        sub={
-          hasRealData
-            ? "Caja recuperada por semana (últimas 8)"
-            : `${MOCK_MY_TREND.label} · datos ilustrativos`
-        }
+        sub="Caja recuperada por semana (últimas 8)"
       />
       <div className={cardBody}>
-        {isLoading ? (
-          <div className="p-4 text-[13px] text-gray-500">Cargando tendencia...</div>
-        ) : (
-          <>
+        <>
             <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="block h-[60px] w-full">
               <polygon points={`0,${h} ${line} ${w},${h}`} fill={color} opacity={0.08} />
               <polyline
@@ -66,8 +67,7 @@ export const MyTrendCard: React.FC<MyTrendCardProps> = ({
               <span>hace {n} sem.</span>
               <span className="text-good-fg">Esta semana: {latestFormatted}</span>
             </div>
-          </>
-        )}
+        </>
       </div>
     </DashCard>
   );

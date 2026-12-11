@@ -3,18 +3,17 @@ import { useState } from "react";
 import { useProfileContext } from "@/context/ProfileContext";
 import { cn } from "@/lib/utils";
 import {
-  HERO_CASH_DEVIATION_SEGMENTS,
+  CASH_DEVIATION_SEGMENT_COLORS,
   HERO_PERIOD_LABELS,
   HeroPeriod,
-  MOCK_ESTIMATED_VS_COLLECTED,
-  MOCK_HERO_CASH_DEVIATION,
-} from "../constants/mock-extras";
+} from "../constants/cash-deviation";
 import {
   useCashDeviationByPhase,
   useCashDeviationSegmentDebtors,
 } from "../hooks/useDashboardAggregates";
 import { CashDeviationData } from "../types";
 import { QuironAiButton } from "./ai/quiron-buttons";
+import { CardMessage, loadingOrEmpty } from "./card-message";
 import { DashCard, DashCardHeader } from "./dash-card";
 
 const PERIODS: HeroPeriod[] = ["dia", "semana", "mes"];
@@ -39,21 +38,10 @@ const insightText = "min-w-[220px] flex-1 text-[13px] text-gray-700";
 const debtorsEmpty = "px-0.5 py-1.5 text-xs text-gray-500";
 
 const EstimatedVsCollectedChart: React.FC<{
-  period: HeroPeriod;
-  chartData?: CashDeviationData["chart"];
-}> = ({ period, chartData }) => {
+  chartData: CashDeviationData["chart"];
+}> = ({ chartData }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const d = MOCK_ESTIMATED_VS_COLLECTED[period];
-  const estimated =
-    chartData && chartData.estimated.length > 0
-      ? chartData.estimated
-      : d.estimated;
-  const collected =
-    chartData && chartData.collected.length > 0
-      ? chartData.collected
-      : d.collected;
-  const labels = chartData && chartData.labels.length > 0 ? chartData.labels : [];
-  const chartLabel = chartData?.label || d.label;
+  const { estimated, collected, labels, label: chartLabel } = chartData;
 
   const w = 680;
   const h = 120;
@@ -230,77 +218,66 @@ export const HeroCashDeviationCard: React.FC = () => {
     enabled: !!session?.token && !!profile?.client?.id,
   });
 
-  const mock = MOCK_HERO_CASH_DEVIATION[period];
-
-  const estimatedStr = realData
-    ? formatAmount(realData.estimatedAmount)
-    : mock.estimated;
-  const collectedStr = realData
-    ? formatAmount(realData.collectedAmount)
-    : mock.collected;
-  const deviationStr = realData
-    ? `−${formatAmount(realData.deviationAmount)}`
-    : mock.deviation;
-  const deviationPctStr = realData
-    ? `(−${realData.deviationPct}%)`
-    : mock.deviationPct;
-  const rangeLabel = realData?.rangeLabel || mock.range;
-
-  const segments = realData
-    ? realData.segments.map((s) => {
-        const matchingDef = HERO_CASH_DEVIATION_SEGMENTS.find((d) => d.key === s.key);
-        return {
-          key: s.key,
-          label: s.label,
-          color: matchingDef?.color || "var(--seg-otras)",
-          pct: s.pct,
-          amountStr: formatAmount(s.amount),
-        };
-      })
-    : HERO_CASH_DEVIATION_SEGMENTS.map((s, i) => ({
-        ...s,
-        amountStr: mock.segAmounts[i] || "",
-      }));
-
-  const insightLabel = realData
-    ? realData.insight?.topSegmentLabel || "—"
-    : "Fase 1 vencida sin gestión";
-  const insightAmountStr = realData
-    ? formatAmount(realData.insight?.topSegmentAmount || 0)
-    : mock.insightAmount;
-  const insightDebtors = realData
-    ? realData.insight?.topSegmentDebtorsCount ?? 0
-    : 3;
-
-  const hasNoDeviation = !!realData && realData.deviationAmount <= 0;
   const toggleSegment = (key: string) =>
     setExpandedSegment(expandedSegment === key ? null : key);
 
+  const header = (
+    <DashCardHeader
+      title="Desviación de caja — explicada por fase"
+      sub={realData?.rangeLabel}
+    >
+      <div className="ml-auto flex rounded-lg bg-gray-100 p-[3px]">
+        {PERIODS.map((p) => (
+          <button
+            key={p}
+            className={cn(
+              "cursor-pointer rounded-md px-3.5 py-1.5 text-[12.5px] font-bold text-gray-600",
+              p === period && "bg-white font-extrabold text-gray-900 shadow-[0_1px_3px_rgba(16,24,40,0.12)]",
+            )}
+            onClick={() => {
+              setPeriod(p);
+              setExpandedSegment(null);
+            }}
+          >
+            {HERO_PERIOD_LABELS[p]}
+          </button>
+        ))}
+      </div>
+      <QuironAiButton topic="cash-deviation" variant="ghost" size="sm" className="ml-auto" />
+    </DashCardHeader>
+  );
+
+  if (!realData) {
+    return (
+      <DashCard className="pb-4">
+        {header}
+        <CardMessage>{loadingOrEmpty(isLoading)}</CardMessage>
+      </DashCard>
+    );
+  }
+
+  const estimatedStr = formatAmount(realData.estimatedAmount);
+  const collectedStr = formatAmount(realData.collectedAmount);
+  const deviationStr = `−${formatAmount(realData.deviationAmount)}`;
+  const deviationPctStr = `(−${realData.deviationPct}%)`;
+  const segments = realData.segments.map((s) => ({
+    key: s.key,
+    label: s.label,
+    color:
+      CASH_DEVIATION_SEGMENT_COLORS[s.key] ||
+      CASH_DEVIATION_SEGMENT_COLORS.otras,
+    pct: s.pct,
+    amountStr: formatAmount(s.amount),
+  }));
+  const insightLabel = realData.insight?.topSegmentLabel || "—";
+  const insightAmountStr = formatAmount(realData.insight?.topSegmentAmount || 0);
+  const insightDebtors = realData.insight?.topSegmentDebtorsCount ?? 0;
+  const hasNoDeviation = realData.deviationAmount <= 0;
+  const hasChart = (realData.chart?.estimated.length ?? 0) > 0;
+
   return (
     <DashCard className="pb-4">
-      <DashCardHeader
-        title="Desviación de caja — explicada por fase"
-        sub={`${rangeLabel} · ${realData ? "datos reales" : isLoading ? "cargando…" : "datos ilustrativos"}`}
-      >
-        <div className="ml-auto flex rounded-lg bg-gray-100 p-[3px]">
-          {PERIODS.map((p) => (
-            <button
-              key={p}
-              className={cn(
-                "cursor-pointer rounded-md px-3.5 py-1.5 text-[12.5px] font-bold text-gray-600",
-                p === period && "bg-white font-extrabold text-gray-900 shadow-[0_1px_3px_rgba(16,24,40,0.12)]",
-              )}
-              onClick={() => {
-                setPeriod(p);
-                setExpandedSegment(null);
-              }}
-            >
-              {HERO_PERIOD_LABELS[p]}
-            </button>
-          ))}
-        </div>
-        <QuironAiButton topic="cash-deviation" variant="ghost" size="sm" className="ml-auto" />
-      </DashCardHeader>
+      {header}
       <div className="flex flex-wrap gap-11 px-5 pt-3.5 pb-1">
         <div>
           <div className={numLabel}>Esperado del período</div>
@@ -393,7 +370,7 @@ export const HeroCashDeviationCard: React.FC = () => {
           </div>
         </>
       )}
-      <EstimatedVsCollectedChart period={period} chartData={realData?.chart} />
+      {hasChart && <EstimatedVsCollectedChart chartData={realData.chart} />}
     </DashCard>
   );
 };

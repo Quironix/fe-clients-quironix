@@ -1,6 +1,6 @@
 import React from "react";
-import { MOCK_PROJECTION } from "../constants/mock-extras";
 import { DsoProjectionData } from "../types";
+import { CardMessage, loadingOrEmpty } from "./card-message";
 import { cardBody, DashCard, DashCardHeader } from "./dash-card";
 
 export interface ProjectionCardProps {
@@ -15,22 +15,26 @@ export const ProjectionCard: React.FC<ProjectionCardProps> = ({
   data,
   isLoading,
 }) => {
-  const currentDso = data ? `${data.currentDso} días` : MOCK_PROJECTION.currentValue;
-  const projectedDso = data ? `${data.projectedDso} días` : MOCK_PROJECTION.projectedValue;
-  const targetDso = data ? `${data.targetDso} días` : MOCK_PROJECTION.targetValue;
-  const note = data ? data.note : MOCK_PROJECTION.note;
+  if (!data) {
+    return (
+      <DashCard>
+        <DashCardHeader title="Proyección — si se resuelven los litigios" />
+        <CardMessage>{loadingOrEmpty(isLoading)}</CardMessage>
+      </DashCard>
+    );
+  }
 
   return (
     <DashCard>
       <DashCardHeader
         title="Proyección — si se resuelven los litigios"
-        sub={data ? "Escenario proyectado" : "Escenario simulado · datos ilustrativos"}
+        sub="Escenario proyectado"
       />
       <div className={cardBody}>
         <div className="flex flex-wrap items-stretch gap-4">
           <div className="min-w-[120px] flex-1">
             <div className={colLabel}>DSO Actual</div>
-            <div className={`${colNum} text-bad-fg`}>{isLoading ? "..." : currentDso}</div>
+            <div className={`${colNum} text-bad-fg`}>{data.currentDso} días</div>
           </div>
           <div className="grid place-items-center">
             <svg
@@ -46,15 +50,15 @@ export const ProjectionCard: React.FC<ProjectionCardProps> = ({
           </div>
           <div className="min-w-[120px] flex-1">
             <div className={colLabel}>DSO Sin Litigios</div>
-            <div className={`${colNum} text-good-fg`}>{isLoading ? "..." : projectedDso}</div>
+            <div className={`${colNum} text-good-fg`}>{data.projectedDso} días</div>
           </div>
           <div className="min-w-[120px] flex-1">
             <div className={colLabel}>Meta</div>
-            <div className={`${colNum} text-gray-400`}>{isLoading ? "..." : targetDso}</div>
+            <div className={`${colNum} text-gray-400`}>{data.targetDso} días</div>
           </div>
         </div>
         <div className="mt-3.5 rounded-lg border border-good/25 bg-good-bg px-3.5 py-[11px] text-[12.5px] font-semibold text-green-800">
-          {note}
+          {data.note}
         </div>
       </div>
     </DashCard>

@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
 import { useProfileContext } from "@/context/ProfileContext";
-import { MOCK_EXECUTIVE_SUMMARY } from "../constants/mock-extras";
 import { useExecutiveSummary } from "../hooks/useDashboardAggregates";
 import { QuironAiButton } from "./ai/quiron-buttons";
+import { CardMessage, loadingOrEmpty } from "./card-message";
 import { DashCard, eyebrow } from "./dash-card";
 
 export const ExecutiveSummaryCard: React.FC = () => {
@@ -15,18 +15,28 @@ export const ExecutiveSummaryCard: React.FC = () => {
     enabled: !!session?.token && !!profile?.client?.id,
   });
 
-  const s = realData || MOCK_EXECUTIVE_SUMMARY;
+  const cardClass =
+    "flex flex-col border-primary-bright/20 bg-linear-to-b from-[#f6f9ff] to-white to-62% px-5 py-[18px]";
+  const label = (
+    <div className="mb-[11px] flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-primary-bright">
+      Resumen ejecutivo · Quirón
+    </div>
+  );
+
+  if (!realData) {
+    return (
+      <DashCard className={cardClass}>
+        {label}
+        <CardMessage>{loadingOrEmpty(isLoading)}</CardMessage>
+      </DashCard>
+    );
+  }
+
+  const s = realData;
 
   return (
-    <DashCard className="flex flex-col border-primary-bright/20 bg-linear-to-b from-[#f6f9ff] to-white to-62% px-5 py-[18px]">
-      <div className="mb-[11px] flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-primary-bright">
-        Resumen ejecutivo · Quirón
-        {!realData && (
-          <span className="ml-2 font-bold opacity-70">
-            {isLoading ? "· cargando…" : "· datos ilustrativos"}
-          </span>
-        )}
-      </div>
+    <DashCard className={cardClass}>
+      {label}
       <p className="text-[13.5px] leading-[1.62] text-gray-600">{s.text}</p>
       <div className={`${eyebrow} mt-4 mb-2`}>Acciones recomendadas</div>
       <div className="flex flex-col gap-2">

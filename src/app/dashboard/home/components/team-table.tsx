@@ -1,5 +1,4 @@
 import { cn, formatNumber } from "@/lib/utils";
-import { MOCK_TEAM_TREND } from "../constants/mock-extras";
 import { TeamMemberRow } from "../types";
 import { avatar, DashCard, DashCardHeader, subText, TONE_COLOR, track } from "./dash-card";
 
@@ -59,13 +58,7 @@ const TrendSpark = ({ points, color }: { points: number[]; color: string }) => {
   );
 };
 
-const RankingDisplay = ({
-  ranking,
-  move,
-}: {
-  ranking?: number;
-  move?: "up" | "down" | "flat";
-}) => {
+const RankingDisplay = ({ ranking }: { ranking?: number }) => {
   if (ranking !== undefined && ranking > 0) {
     return (
       <span className={cn("text-[12.5px] font-extrabold", ranking === 1 ? "text-good-fg" : "text-gray-600")}>
@@ -73,9 +66,7 @@ const RankingDisplay = ({
       </span>
     );
   }
-  if (move === "up") return <span className="text-[11px] font-black text-good-fg">▲ sube</span>;
-  if (move === "down") return <span className="text-[11px] font-black text-bad-fg">▼ baja</span>;
-  return <span className="text-[11px] font-black text-gray-400">{move ? "— estable" : "—"}</span>;
+  return <span className="text-[11px] font-black text-gray-400">—</span>;
 };
 
 const gridCols = "grid grid-cols-[1.5fr_0.9fr_0.9fr_0.9fr_0.7fr_0.8fr_auto] items-center gap-3";
@@ -109,9 +100,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
             </div>
             {data.map((row) => {
               const trendPoints =
-                row.trend && row.trend.length > 0
-                  ? row.trend
-                  : MOCK_TEAM_TREND[row.executiveId]?.trend;
+                row.trend && row.trend.length > 0 ? row.trend : undefined;
               const trendColor = trendPoints
                 ? toneColor(trendPoints[trendPoints.length - 1])
                 : "var(--color-gray-400)";
@@ -140,10 +129,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
                       "—"
                     )}
                   </span>
-                  <RankingDisplay
-                    ranking={row.ranking}
-                    move={MOCK_TEAM_TREND[row.executiveId]?.move}
-                  />
+                  <RankingDisplay ranking={row.ranking} />
                   <span className="text-[13px] font-extrabold">
                     {formatNumber(row.cashGenerated)}
                   </span>

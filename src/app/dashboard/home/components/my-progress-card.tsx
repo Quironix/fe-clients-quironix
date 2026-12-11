@@ -1,4 +1,4 @@
-import { MOCK_MY_PROGRESS } from "../constants/mock-extras";
+import { CardMessage } from "./card-message";
 import { GoalMetric } from "../types";
 import { cardBody, DashCard, DashCardHeader, TONE_COLOR } from "./dash-card";
 
@@ -99,20 +99,8 @@ export const MyProgressCard: React.FC<MyProgressCardProps> = ({
 
   return (
     <DashCard>
-      <DashCardHeader title="Mi progreso" sub="Hoy · semana · mes · datos ilustrativos" />
-      <div className={cardBody}>
-        {MOCK_MY_PROGRESS.map((p) => (
-          <ProgressRow
-            key={p.label}
-            label={p.label}
-            value={p.valueLabel}
-            pct={p.pct}
-            color={toneColor(p.pct, p.mark)}
-            mark={p.mark}
-            note={p.note}
-          />
-        ))}
-      </div>
+      <DashCardHeader title="Mi progreso" sub="Hoy · semana · mes" />
+      <CardMessage>Sin datos</CardMessage>
     </DashCard>
   );
 };

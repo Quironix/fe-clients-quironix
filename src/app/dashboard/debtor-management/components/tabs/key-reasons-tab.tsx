@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { CollectionProfile } from "../../types";
 import CreditRisk from "../credit-risk";
+import { DebtorKpisCard } from "../debtor-kpis-card";
 import { DebtorChatbot } from "../debtor-chatbot";
 import { KeyReasons } from "../key-reasons";
 import LastManagements from "../last-managements";
@@ -108,6 +109,8 @@ export const KeyReasonsTab = ({
       </div>
       <div className="h-full w-2xl overflow-y-auto">
         <div className="flex flex-col gap-3">
+          <DebtorKpisCard debtorId={debtorId} />
+
           <KeyReasons callReasons={collectionProfile.call_reasons} />
 
           <CardCollapsible

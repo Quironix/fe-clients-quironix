@@ -1,6 +1,12 @@
-import { KPI_NAME_MAP, STATUS_LABELS } from "../../overview/constants/kpi-constants";
+import {
+  KPI_NAME_MAP,
+  STATUS_LABELS,
+} from "../../overview/constants/kpi-constants";
 import { KPI } from "../../overview/services/types";
-import { calculateKPITrend, getProgressPercentage } from "../../overview/utils/kpi-utils";
+import {
+  calculateKPITrend,
+  getProgressPercentage,
+} from "../../overview/utils/kpi-utils";
 import { KpiTone, MockKpiDef } from "../constants/mock-kpis";
 import {
   CommitmentsSummaryData,
@@ -14,14 +20,24 @@ export interface Level2KpiData {
   commitmentsSummary?: CommitmentsSummaryData;
   contactEffectiveness?: ContactEffectivenessData;
   invoicePhase?: InvoicePhaseDistributionData;
+  isLoading?: boolean;
 }
+
+const LEVEL2_SOURCED_KPIS = new Set([
+  "% Avance de Tareas",
+  "% Cumplimiento de Tareas",
+  "% Compromisos Cumplidos",
+  "Contactabilidad Efectiva",
+  "Llamadas Efectivas",
+  "% Facturas en Fase 1",
+]);
 
 const MOCK_TO_TECHNICAL_NAME: Record<string, string> = {
   DSO: "DSO",
   "% Overdue Crítico": "CRITICAL_OVER_DUE_PERCENTAGE",
   "Overdue Crítico": "CRITICAL_OVER_DUE_PERCENTAGE",
   "Generación de Caja": "CASH_GENERATION",
-  "Índice de Credibilidad": "CREDIBILITY_INDEX",
+  "Credibilidad compuesta": "CREDIBILITY_INDEX",
   "Efectividad de Negociación": "NEGOTIATION_EFFECTIVENESS",
 };
 
@@ -41,13 +57,43 @@ const findRealKpi = (mockName: string, realKpis: KPI[]): KPI | undefined => {
   return realKpis.find((k) => k.name === displayName);
 };
 
+const withoutValue = (template: MockKpiDef, label: string): MockKpiDef => ({
+  ...template,
+  value: "—",
+  unit: "",
+  badge: { tx: label, tone: "none" },
+  status: "none",
+  trend: [],
+  pct: 0,
+  num: 0,
+  done: 0,
+});
+
+const mapKpiWithoutValue = (kpi: KPI, template: MockKpiDef): MockKpiDef => ({
+  ...withoutValue(template, "Sin datos"),
+  meta: `Meta: ${kpi.target}${kpi.unit}`,
+  metaVal: kpi.target,
+  metaLabel: `Meta ${kpi.target}`,
+});
+
 const mapRealKpiToMockShape = (kpi: KPI, template: MockKpiDef): MockKpiDef => {
+  if (kpi.hasValue === false) return mapKpiWithoutValue(kpi, template);
   const tone = STATUS_TO_TONE[kpi.status];
   const trendInfo = calculateKPITrend(kpi);
-  const badgeTone: KpiTone = trendInfo ? (trendInfo.isGood ? "good" : "bad") : tone;
+  const badgeTone: KpiTone = trendInfo
+    ? trendInfo.isGood
+      ? "good"
+      : "bad"
+    : tone;
   const badgeArrow =
-    trendInfo?.direction === "up" ? "↑" : trendInfo?.direction === "down" ? "↓" : "→";
-  const badgeText = trendInfo ? `${badgeArrow} ${trendInfo.value}%` : STATUS_LABELS[kpi.status];
+    trendInfo?.direction === "up"
+      ? "↑"
+      : trendInfo?.direction === "down"
+        ? "↓"
+        : "→";
+  const badgeText = trendInfo
+    ? `${badgeArrow} ${trendInfo.value}%`
+    : STATUS_LABELS[kpi.status];
   const history = (kpi.history || [])
     .map((h) => h.value)
     .filter((v): v is number => v !== null);
@@ -72,7 +118,11 @@ const mapRealKpiToMockShape = (kpi: KPI, template: MockKpiDef): MockKpiDef => {
       merged.trend = history.length >= 2 ? history : [kpi.value, kpi.value];
       break;
     case "fill":
-      merged.pct = getProgressPercentage(kpi.value, kpi.target, kpi.thresholds.direction);
+      merged.pct = getProgressPercentage(
+        kpi.value,
+        kpi.target,
+        kpi.thresholds.direction,
+      );
       break;
     case "gauge":
       merged.num = Math.max(0, Math.min(100, kpi.value));
@@ -97,7 +147,8 @@ const mapLevel2Kpi = (
   if (!level2Data) return item;
 
   if (
-    (item.name === "% Avance de Tareas" || item.name === "% Cumplimiento de Tareas") &&
+    (item.name === "% Avance de Tareas" ||
+      item.name === "% Cumplimiento de Tareas") &&
     level2Data.taskProgress
   ) {
     const pct = level2Data.taskProgress.progress_percent;
@@ -112,7 +163,10 @@ const mapLevel2Kpi = (
     };
   }
 
-  if (item.name === "% Compromisos Cumplidos" && level2Data.commitmentsSummary) {
+  if (
+    item.name === "% Compromisos Cumplidos" &&
+    level2Data.commitmentsSummary
+  ) {
     const pct = level2Data.commitmentsSummary.fulfilledPercentage;
     const tone: KpiTone = pct >= 75 ? "good" : pct >= 50 ? "warn" : "bad";
     return {
@@ -125,7 +179,10 @@ const mapLevel2Kpi = (
     };
   }
 
-  if (item.name === "Contactabilidad Efectiva" && level2Data.contactEffectiveness) {
+  if (
+    item.name === "Contactabilidad Efectiva" &&
+    level2Data.contactEffectiveness
+  ) {
     const pct = level2Data.contactEffectiveness.effectivenessPercent;
     const tone: KpiTone = pct >= 50 ? "good" : pct >= 35 ? "warn" : "bad";
     return {
@@ -173,28 +230,23 @@ const mapLevel2Kpi = (
 };
 
 export const buildKpiGridItems = (
-  mockItems: MockKpiDef[],
+  templates: MockKpiDef[],
   realKpis: KPI[] | undefined,
   level2Data?: Level2KpiData,
-): MockKpiDef[] => {
-  return mockItems.map((item) => {
-    // 1. Try Level 1 real KPI first
-    if (realKpis && realKpis.length > 0) {
-      const realKpi = findRealKpi(item.name, realKpis);
-      if (realKpi) return mapRealKpiToMockShape(realKpi, item);
-    }
+): MockKpiDef[] =>
+  templates.map((item) => {
+    const realKpi = realKpis?.length
+      ? findRealKpi(item.name, realKpis)
+      : undefined;
+    if (realKpi) return mapRealKpiToMockShape(realKpi, item);
 
-    // 2. Try Level 2 real KPI data
     const level2Item = mapLevel2Kpi(item, level2Data);
     if (level2Item !== item) return level2Item;
 
-    // 3. Fallback to mock item — se marca explícitamente como ilustrativo (§3.8) para que
-    // el card correspondiente no sea indistinguible de uno con dato real.
-    if (typeof console !== "undefined") {
-      console.warn(
-        `[dashboard_v2] KPI "${item.name}" no tiene dato real (Nivel 1/2) disponible, mostrando mock`,
-      );
-    }
+    if (LEVEL2_SOURCED_KPIS.has(item.name) && level2Data?.isLoading)
+      return withoutValue(item, "Cargando");
+    if (MOCK_TO_TECHNICAL_NAME[item.name] || LEVEL2_SOURCED_KPIS.has(item.name))
+      return withoutValue(item, "Sin datos");
+
     return { ...item, _isMock: true };
   });
-};
