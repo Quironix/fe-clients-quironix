@@ -19,57 +19,67 @@ const DATA: QuironscoreData = {
   credibility: { score: 71, coverage: 0.94, n: 47, universeN: 50 },
 };
 
-describe("buildQuironscoreView (PRD KPIs Parte C)", () => {
-  it("sin GO no hay Quironscore, pero los componentes presentes se ven", () => {
+const withScore = (quironscore: number, patch: Partial<QuironscoreData> = {}) =>
+  buildQuironscoreView({ ...DATA, quironscore, status: "PARTIAL", ...patch });
+
+describe("buildQuironscoreView", () => {
+  it("sin total muestra las piezas presentes, sin estado ni consejo", () => {
     const view = buildQuironscoreView(DATA);
     expect(view.score).toBeNull();
-    expect(view.headline).toBe("Información insuficiente");
+    expect(view.status).toBe("Aún sin datos");
+    expect(view.advice).toBeNull();
     expect(view.components.map((c) => [c.label, c.value])).toEqual([
-      ["Caja", 77.6],
-      ["Rating de atraso", 44.7],
-      ["Gestión operativa", null],
+      ["Caja", 78],
+      ["Atraso", 45],
+      ["Gestión", null],
       ["Credibilidad", 71],
     ]);
-    expect(view.components[2].detail).toBe(
-      "esperando el primer plan del Sistema de Tareas",
-    );
   });
 
-  it("con 3 de 4 piezas muestra el total parcial y dice qué falta", () => {
-    const view = buildQuironscoreView({
-      ...DATA,
-      quironscore: 72.35,
-      status: "PARTIAL",
+  it("el estado sigue los mismos cortes que el color (34 / 67)", () => {
+    expect(withScore(67).status).toBe("Bien encaminado");
+    expect(withScore(66.9).status).toBe("Por mejorar");
+    expect(withScore(34).status).toBe("Por mejorar");
+    expect(withScore(33.9).status).toBe("En riesgo");
+    expect(withScore(72.35).score).toBe(72.4);
+  });
+
+  it("recomienda la pieza que más puntos puede sumar, ignorando las que faltan", () => {
+    const view = withScore(67.5, {
+      cash: { score: 63, raw: 63, pctMonthDue: 19 },
+      rating: { ...DATA.rating, score: 82.7 },
+      credibility: { ...DATA.credibility, score: 55.7 },
     });
-    expect(view.score).toBe(72.4);
-    expect(view.headline).toBe(
-      "Calculado con 3 de 4 piezas · falta Gestión operativa",
-    );
+    expect(view.advice).toBe("Lo que más puede subir tu puntaje es cobrar lo que vence este mes.");
   });
 
-  it("marca los cortes provisionales y la cobertura (GTQ-09, GTQ-10)", () => {
-    const view = buildQuironscoreView(DATA);
-    expect(view.components[1].detail).toBe(
-      "cobertura 94% del saldo · cortes provisionales",
-    );
-    expect(view.components[3].detail).toBe("cobertura 94% (47 de 50 deudores)");
-  });
-
-  it("con los 4 componentes muestra el número, nunca 'saludable' (GTQ-11)", () => {
-    const view = buildQuironscoreView({
-      ...DATA,
-      quironscore: 88.04,
-      status: "OK",
-      go: { score: 90, planned: 10, compliant: 9 },
+  it("un peso chico con valor muy bajo puede ganarle a uno grande", () => {
+    const view = withScore(80, {
+      cash: { score: 90, raw: 90, pctMonthDue: 50 },
+      rating: { ...DATA.rating, score: 90 },
+      credibility: { ...DATA.credibility, score: 20 },
     });
-    expect(view.score).toBe(88);
-    expect(view.headline).toBe("En calibración");
+    expect(view.advice).toBe(
+      "Lo que más puede subir tu puntaje es que los deudores cumplan lo que prometen.",
+    );
+  });
+
+  it("si todas las piezas van sobre 85 no inventa un problema", () => {
+    const view = withScore(92, {
+      cash: { score: 90, raw: 90, pctMonthDue: 50 },
+      rating: { ...DATA.rating, score: 95 },
+      go: { score: 88, planned: 10, compliant: 9 },
+      credibility: { ...DATA.credibility, score: 85 },
+    });
+    expect(view.advice).toBe("Todas las piezas van bien.");
   });
 
   it("sin cálculo no inventa nada", () => {
     expect(buildQuironscoreView(null)).toEqual({
       score: null,
-      headline: "Sin cálculo todavía",
+      tone: "none",
+      status: "Aún sin datos",
+      advice: null,
       components: [],
     });
   });
